@@ -46,6 +46,7 @@ class ConverterState extends ChangeNotifier {
   double? result;
   double? rate;
   DateTime? updated;
+  ({String from, String to})? resultPair;
 
   // дополнительное задание: история конвертаций
   List<String> history = [];
@@ -99,27 +100,30 @@ class ConverterState extends ChangeNotifier {
       return;
     }
 
+    final pair = (from: from, to: to);
+
     // 2. Показываем индикатор загрузки
     isLoading = true;
     notifyListeners();
 
     // 3. Загружаем курс и считаем результат
     try {
-      final data = await repository.getRates(from);
-      final currentRate = data.rates[to];
+      final data = await repository.getRates(pair.from);
+      final currentRate = data.rates[pair.to];
 
       if (currentRate == null) {
-        throw Exception('Нет курса для валюты $to');
+        throw Exception('Нет курса для валюты ${pair.to}');
       }
 
       amount = value;
       rate = currentRate;
       result = value * currentRate;
       updated = data.updated;
+      resultPair = pair;
 
       history.insert(
         0,
-        '${value.toStringAsFixed(2)} $from → ${result!.toStringAsFixed(2)} $to',
+        '${value.toStringAsFixed(2)} ${pair.from} → ${result!.toStringAsFixed(2)} ${pair.to}',
       );
     } catch (e) {
       // у Exception в тексте есть приставка "Exception: ", убираем её

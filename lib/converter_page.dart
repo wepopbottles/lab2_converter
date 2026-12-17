@@ -61,21 +61,23 @@ class _ConverterPageState extends State<ConverterPage> {
 
   // Карточка с результатом
   Widget buildResultCard() {
+    final pair = state.resultPair!;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${state.amount!.toStringAsFixed(2)} ${state.from} ='),
+            Text('${state.amount!.toStringAsFixed(2)} ${pair.from} ='),
             const SizedBox(height: 6),
             Text(
-              '${state.result!.toStringAsFixed(2)} ${state.to}',
+              '${state.result!.toStringAsFixed(2)} ${pair.to}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Курс: 1 ${state.from} = ${state.rate!.toStringAsFixed(4)} ${state.to}',
+              'Курс: 1 ${pair.from} = ${state.rate!.toStringAsFixed(4)} ${pair.to}',
             ),
             Text('Обновлено: ${formatDate(state.updated!)}'),
           ],
