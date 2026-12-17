@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/conversion_result.dart';
 import '../repository/currency_repository.dart';
 
 // Хранит все данные экрана и логику конвертации.
@@ -41,12 +42,7 @@ class ConverterState extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage; // null - ошибки нет
 
-  // результат последней конвертации (null - ещё не считали)
-  double? amount;
-  double? result;
-  double? rate;
-  DateTime? updated;
-  ({String from, String to})? resultPair;
+  ConversionResult? result;
 
   // дополнительное задание: история конвертаций
   List<String> history = [];
@@ -115,15 +111,20 @@ class ConverterState extends ChangeNotifier {
         throw Exception('Нет курса для валюты ${pair.to}');
       }
 
-      amount = value;
-      rate = currentRate;
-      result = value * currentRate;
-      updated = data.updated;
-      resultPair = pair;
+      final conversion = ConversionResult(
+        amount: value,
+        rate: currentRate,
+        convertedAmount: value * currentRate,
+        updated: data.updated,
+        from: pair.from,
+        to: pair.to,
+      );
+      result = conversion;
 
       history.insert(
         0,
-        '${value.toStringAsFixed(2)} ${pair.from} → ${result!.toStringAsFixed(2)} ${pair.to}',
+        '${conversion.amount.toStringAsFixed(2)} ${conversion.from} → '
+        '${conversion.convertedAmount.toStringAsFixed(2)} ${conversion.to}',
       );
     } catch (e) {
       // у Exception в тексте есть приставка "Exception: ", убираем её
