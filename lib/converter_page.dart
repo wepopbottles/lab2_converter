@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'conversion_precision.dart';
+import 'conversion_format.dart';
 import 'models/conversion_result.dart';
 import 'models/currency.dart';
 import 'state/converter_state.dart';
@@ -70,12 +70,10 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${result.amount.toStringAsFixed(amountDecimalPlaces)} ${state.from.code} =',
-            ),
+            Text('${formatAmount(result.amount)} ${state.from.code} ='),
             const SizedBox(height: 6),
             Text(
-              '${result.convertedAmount.toStringAsFixed(amountDecimalPlaces)} ${state.to.code}',
+              '${formatAmount(result.convertedAmount)} ${state.to.code}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
