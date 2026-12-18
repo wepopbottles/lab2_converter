@@ -27,6 +27,38 @@ class TestConverterState extends ConverterState {
 }
 
 void main() {
+  test('favorites cannot be modified through the getter', () {
+    final state = ConverterState();
+    addTearDown(state.dispose);
+    final favorites = state.favorites;
+
+    expect(() => favorites.add(Currency.usd), throwsUnsupportedError);
+    state.toggleFavorite(Currency.eur);
+    expect(favorites, {Currency.eur});
+    expect(() => favorites.clear(), throwsUnsupportedError);
+    expect(state.favorites, {Currency.eur});
+  });
+
+  test('history can only be changed through state methods', () async {
+    final repository = PendingRatesRepository();
+    final state = TestConverterState(repository);
+    addTearDown(state.dispose);
+    final history = state.history;
+
+    final pending = state.convert('2');
+    repository.response.complete(
+      CurrencyRate(rates: {'RUB': 90}, updated: DateTime.utc(2026, 11, 1)),
+    );
+    await pending;
+
+    expect(history.single.format(), '2.00 EUR → 180.00 RUB');
+    expect(() => history.removeAt(0), throwsUnsupportedError);
+    expect(history, hasLength(1));
+
+    state.clearHistory();
+    expect(history, isEmpty);
+  });
+
   test('preserves currency order, favorites and swapping', () {
     final state = ConverterState();
     addTearDown(state.dispose);
