@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'conversion_precision.dart';
 import 'models/conversion_result.dart';
 import 'models/currency.dart';
 import 'state/converter_state.dart';
@@ -69,15 +70,17 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${result.amount.toStringAsFixed(2)} ${state.from.code} ='),
+            Text(
+              '${result.amount.toStringAsFixed(amountDecimalPlaces)} ${state.from.code} =',
+            ),
             const SizedBox(height: 6),
             Text(
-              '${result.convertedAmount.toStringAsFixed(2)} ${state.to.code}',
+              '${result.convertedAmount.toStringAsFixed(amountDecimalPlaces)} ${state.to.code}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Курс: 1 ${state.from.code} = ${result.rate.toStringAsFixed(4)} ${state.to.code}',
+              'Курс: 1 ${state.from.code} = ${result.rate.toStringAsFixed(exchangeRateDecimalPlaces)} ${state.to.code}',
             ),
             Text('Обновлено: ${formatDate(result.updated)}'),
           ],
