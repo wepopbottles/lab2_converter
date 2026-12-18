@@ -1,19 +1,130 @@
-# lab2_converter
+# Конвертер валют
 
-A new Flutter project.
+> **Лабораторная работа по дисциплине «Рефакторинг программного обеспечения»**
 
-## Getting Started
+## Описание проекта
 
-This project is a starting point for a Flutter application.
+Flutter-приложение получает курсы валют по HTTP, пересчитывает введённую сумму и показывает курс, дату обновления и историю расчётов. Часто используемые валюты можно добавить в избранное.
 
-A few resources to get you started if this is your first Flutter project:
+**Цель работы** — восстановить исходную архитектуру, выявить запахи кода и подтвердить тестами сохранение поведения после рефакторинга.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Диаграммы классов
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# lab2_converter
-# lab2_converter
+### Было
+
+Диаграмма охватывает все классы приложения в `lib/` на первом коммите `1686d0b`. Точка входа и базовые классы Flutter показаны для контекста.
+
+```mermaid
+classDiagram
+    class EntryPoint {
+        <<function>>
+        main()
+    }
+    class StatelessWidget {
+        <<Flutter>>
+    }
+    class StatefulWidget {
+        <<Flutter>>
+    }
+    class State {
+        <<Flutter>>
+    }
+    class ChangeNotifier {
+        <<Flutter>>
+    }
+    class MyApp {
+        +build(context)
+    }
+    class ConverterPage {
+        +createState()
+    }
+    class ConverterPageState["_ConverterPageState"] {
+        +TextEditingController amountController
+        +ConverterState state
+        +formatDate(date)
+        +buildDropdown(value, onChanged)
+        +buildResultCard()
+        +buildFavorites()
+        +build(context)
+        +dispose()
+    }
+    class ConverterState {
+        +CurrencyRepository repository
+        +List~String~ currencies
+        +Set~String~ favorites
+        +String from
+        +String to
+        +bool isLoading
+        +String? errorMessage
+        +double? amount
+        +double? result
+        +double? rate
+        +DateTime? updated
+        +List~String~ history
+        +toggleFavorite(currency)
+        +isFavorite(currency)
+        +setFrom(value)
+        +setTo(value)
+        +swap()
+        +clearHistory()
+        +convert(text)
+    }
+    class CurrencyRepository {
+        +ApiClient apiClient
+        +getRates(baseCurrency)
+    }
+    class ApiClient {
+        +get(url)
+    }
+    class CurrencyRate {
+        +rates
+        +DateTime updated
+        +fromJson(json)
+    }
+    EntryPoint ..> MyApp : запускает
+    StatelessWidget <|-- MyApp
+    StatefulWidget <|-- ConverterPage
+    State <|-- ConverterPageState
+    ChangeNotifier <|-- ConverterState
+    MyApp ..> ConverterPage : открывает
+    ConverterPage ..> ConverterPageState : создаёт
+    ConverterPageState *-- ConverterState : хранит состояние экрана
+    ConverterState *-- CurrencyRepository : запрашивает курсы
+    CurrencyRepository *-- ApiClient : выполняет HTTP-запрос
+    CurrencyRepository ..> CurrencyRate : создаёт из JSON
+    ConverterState ..> CurrencyRate : читает курсы и дату
+```
+
+Экран передаёт сумму и выбранные валюты в `ConverterState`. Состояние запрашивает курс у `CurrencyRepository` и рассчитывает результат. Репозиторий использует `ApiClient` и преобразует ответ в `CurrencyRate`.
+
+[Все исходники диаграммы](https://github.com/wepopbottles/lab2_converter/tree/1686d0b88ad3b7f990114b8611a13062f932fe36/lib)
+
+## Запахи кода в исходной версии
+
+Каждая строка — отдельный кандидат на Issue. Если запах проявляется в нескольких местах, их стоит показать в одном Issue отдельными блоками «До» и «После».
+
+| № | Запах | Где проявляется и что можно изменить |
+| --- | --- | --- |
+| 1 | Группа данных | Сумма, курс, вычисленная сумма и дата обновления хранятся в отдельных nullable-полях `ConverterState`, хотя описывают один расчёт. Карточка читает их по отдельности. Объединить поля в `ConversionResult`, чтобы публиковать результат целиком. |
+| 2 | Длинный метод | `ConverterState.convert()` нормализует и проверяет ввод, управляет загрузкой, получает курс, рассчитывает сумму, формирует историю и преобразует ошибку. Выделить проверку суммы и оставить в `convert()` последовательность действий. |
+| 3 | Одержимость элементарными типами | Код валюты передаётся произвольной строкой, а запись истории сразу превращается в форматированный текст. Тип валюты может ограничить выбор поддерживаемым набором, а структурированная запись истории позволит менять представление без разбора текста. |
+| 4 | Нарушение инкапсуляции | Экран может напрямую изменить `favorites`, `history`, `from` или `to`, обойдя методы с `notifyListeners()`. Закрыть запись и выдавать коллекции для чтения. |
+| 5 | Магические константы | `10` задаёт тайм-аут HTTP-запроса, а `2` и `4` задают точность отображения суммы и курса. Именованные константы сделают их назначение явным. Множитель `1000` в разборе даты можно заменить использованием единиц времени Dart. |
+| 6 | Повторяющийся код | Точность и формат денежных сумм задаются отдельно в истории и карточке результата через `toStringAsFixed(2)`. Если оба места должны следовать одному правилу отображения, вынести это правило в общий форматтер. Замену литерала `2` и объединение форматирования можно выполнить одной правкой. |
+
+[Исходное состояние конвертера](https://github.com/wepopbottles/lab2_converter/blob/1686d0b88ad3b7f990114b8611a13062f932fe36/lib/state/converter_state.dart) · [Исходный экран](https://github.com/wepopbottles/lab2_converter/blob/1686d0b88ad3b7f990114b8611a13062f932fe36/lib/converter_page.dart) · [HTTP-клиент](https://github.com/wepopbottles/lab2_converter/blob/1686d0b88ad3b7f990114b8611a13062f932fe36/lib/api/api_client.dart)
+
+При смене валют во время запроса исходная версия могла использовать курс для одной пары, а подписать результат другой. Это дефект поведения. Его исправление и выделение `ConversionResult` уже присутствуют в истории `main` от предыдущего цикла. Диаграмма «Было» показывает первый коммит, до этих изменений.
+
+[Исправление валютной пары](https://github.com/wepopbottles/lab2_converter/commit/96ca31d) · [Выделение ConversionResult](https://github.com/wepopbottles/lab2_converter/commit/4fe5b2b)
+
+## Запуск и проверка
+
+Нужен Flutter SDK и настроенное устройство, эмулятор или браузер.
+
+```bash
+flutter pub get
+flutter run
+flutter test
+flutter analyze
+```
