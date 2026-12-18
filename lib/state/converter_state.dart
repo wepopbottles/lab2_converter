@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/conversion_history_entry.dart';
 import '../models/conversion_result.dart';
+import '../models/currency.dart';
 import '../repository/currency_repository.dart';
 
 // Хранит все данные экрана и логику конвертации.
@@ -8,21 +10,11 @@ import '../repository/currency_repository.dart';
 class ConverterState extends ChangeNotifier {
   final repository = CurrencyRepository();
 
-  final currencies = [
-    'USD',
-    'EUR',
-    'RUB',
-    'GBP',
-    'CNY',
-    'JPY',
-    'KZT',
-    'BYN',
-    'TRY',
-  ];
+  final currencies = Currency.values;
 
-  Set<String> favorites = {};
+  Set<Currency> favorites = {};
 
-  void toggleFavorite(String currency) {
+  void toggleFavorite(Currency currency) {
     if (favorites.contains(currency)) {
       favorites.remove(currency);
     } else {
@@ -32,12 +24,12 @@ class ConverterState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isFavorite(String currency) {
+  bool isFavorite(Currency currency) {
     return favorites.contains(currency);
   }
 
-  String from = 'EUR';
-  String to = 'RUB';
+  Currency from = Currency.eur;
+  Currency to = Currency.rub;
 
   bool isLoading = false;
   String? errorMessage; // null - ошибки нет
@@ -45,14 +37,14 @@ class ConverterState extends ChangeNotifier {
   ConversionResult? result;
 
   // дополнительное задание: история конвертаций
-  List<String> history = [];
+  List<ConversionHistoryEntry> history = [];
 
-  void setFrom(String value) {
+  void setFrom(Currency value) {
     from = value;
     notifyListeners();
   }
 
-  void setTo(String value) {
+  void setTo(Currency value) {
     to = value;
     notifyListeners();
   }
@@ -86,11 +78,11 @@ class ConverterState extends ChangeNotifier {
 
     // Загружаем курс и считаем результат
     try {
-      final data = await repository.getRates(from);
-      final currentRate = data.rates[to];
+      final data = await repository.getRates(from.code);
+      final currentRate = data.rates[to.code];
 
       if (currentRate == null) {
-        throw Exception('Нет курса для валюты $to');
+        throw Exception('Нет курса для валюты ${to.code}');
       }
 
       final conversion = ConversionResult(
@@ -103,8 +95,7 @@ class ConverterState extends ChangeNotifier {
 
       history.insert(
         0,
-        '${conversion.amount.toStringAsFixed(2)} $from → '
-        '${conversion.convertedAmount.toStringAsFixed(2)} $to',
+        ConversionHistoryEntry(from: from, to: to, result: conversion),
       );
     } catch (e) {
       // у Exception в тексте есть приставка "Exception: ", убираем её

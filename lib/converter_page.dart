@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'models/conversion_result.dart';
+import 'models/currency.dart';
 import 'state/converter_state.dart';
 
 class ConverterPage extends StatefulWidget {
@@ -28,8 +29,8 @@ class _ConverterPageState extends State<ConverterPage> {
   }
 
   // Выпадающий список валют (используем для "из" и "в")
-  Widget buildDropdown(String value, Function(String) onChanged) {
-    return DropdownButton<String>(
+  Widget buildDropdown(Currency value, ValueChanged<Currency> onChanged) {
+    return DropdownButton<Currency>(
       value: value,
       isExpanded: true,
       items: state.currencies.map((code) {
@@ -37,7 +38,7 @@ class _ConverterPageState extends State<ConverterPage> {
           value: code,
           child: Row(
             children: [
-              Text(code),
+              Text(code.code),
               const Spacer(),
               IconButton(
                 icon: Icon(
@@ -68,15 +69,15 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${result.amount.toStringAsFixed(2)} ${state.from} ='),
+            Text('${result.amount.toStringAsFixed(2)} ${state.from.code} ='),
             const SizedBox(height: 6),
             Text(
-              '${result.convertedAmount.toStringAsFixed(2)} ${state.to}',
+              '${result.convertedAmount.toStringAsFixed(2)} ${state.to.code}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Курс: 1 ${state.from} = ${result.rate.toStringAsFixed(4)} ${state.to}',
+              'Курс: 1 ${state.from.code} = ${result.rate.toStringAsFixed(4)} ${state.to.code}',
             ),
             Text('Обновлено: ${formatDate(result.updated)}'),
           ],
@@ -101,7 +102,7 @@ class _ConverterPageState extends State<ConverterPage> {
           children: state.favorites.map((currency) {
             return ActionChip(
               avatar: const Icon(Icons.star, color: Colors.amber),
-              label: Text(currency),
+              label: Text(currency.code),
               onPressed: () {
                 state.setFrom(currency);
               },
@@ -202,7 +203,7 @@ class _ConverterPageState extends State<ConverterPage> {
                         ),
                       ],
                     ),
-                    for (final item in state.history) Text(item),
+                    for (final item in state.history) Text(item.format()),
                   ],
                 ],
               );
