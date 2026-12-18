@@ -73,34 +73,18 @@ class ConverterState extends ChangeNotifier {
     errorMessage = null;
     result = null;
 
-    // 1. Проверяем ввод пользователя
-    text = text.trim().replaceAll(',', '.');
-
-    if (text.isEmpty) {
-      errorMessage = 'Введите сумму';
-      notifyListeners();
-      return;
-    }
-
-    final value = double.tryParse(text);
-
+    final (value, validationError) = _validateAmount(text);
     if (value == null) {
-      errorMessage = 'Сумма должна быть числом';
+      errorMessage = validationError;
       notifyListeners();
       return;
     }
 
-    if (value < 0) {
-      errorMessage = 'Сумма не может быть отрицательной';
-      notifyListeners();
-      return;
-    }
-
-    // 2. Показываем индикатор загрузки
+    // Показываем индикатор загрузки
     isLoading = true;
     notifyListeners();
 
-    // 3. Загружаем курс и считаем результат
+    // Загружаем курс и считаем результат
     try {
       final data = await repository.getRates(from);
       final currentRate = data.rates[to];
@@ -127,8 +111,19 @@ class ConverterState extends ChangeNotifier {
       errorMessage = e.toString().replaceFirst('Exception: ', '');
     }
 
-    // 4. Прячем индикатор и обновляем экран
+    // Прячем индикатор и обновляем экран
     isLoading = false;
     notifyListeners();
+  }
+
+  (double?, String?) _validateAmount(String text) {
+    final normalized = text.trim().replaceAll(',', '.');
+    if (normalized.isEmpty) return (null, 'Введите сумму');
+
+    final value = double.tryParse(normalized);
+    if (value == null) return (null, 'Сумма должна быть числом');
+    if (value < 0) return (null, 'Сумма не может быть отрицательной');
+
+    return (value, null);
   }
 }
