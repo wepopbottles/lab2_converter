@@ -121,84 +121,25 @@ classDiagram
     class ChangeNotifier {
         <<Flutter>>
     }
-    class MyApp {
-        +build(context)
-    }
-    class ConverterPage {
-        +createState()
-    }
-    class ConverterPageState["_ConverterPageState"] {
-        +TextEditingController amountController
-        +ConverterState state
-        +formatDate(date)
-        +buildDropdown(Currency value, onChanged)
-        +buildResultCard(ConversionResult result)
-        +buildFavorites()
-        +build(context)
-        +dispose()
-    }
-    class ConverterState {
-        +CurrencyRepository repository
-        +List~Currency~ currencies
-        -Set~Currency~ _favorites
-        -Currency _from
-        -Currency _to
-        -List~ConversionHistoryEntry~ _history
-        +Set~Currency~ favorites
-        +Currency from
-        +Currency to
-        +List~ConversionHistoryEntry~ history
-        +bool isLoading
-        +String? errorMessage
-        +ConversionResult? result
-        +toggleFavorite(Currency currency)
-        +isFavorite(Currency currency)
-        +setFrom(Currency value)
-        +setTo(Currency value)
-        +swap()
-        +clearHistory()
-        +convert(text)
-        -_validateAmount(text)
-    }
+    class MyApp
+    class ConverterPage
+    class ConverterPageState["_ConverterPageState"]
+    class ConverterState
     class Currency {
         <<enumeration>>
-        usd, eur, rub, gbp, cny, jpy, kzt, byn, tryCurrency
     }
     class CurrencyCode {
         <<extension>>
-        +String code
     }
-    class ConversionResult {
-        +double amount
-        +double rate
-        +double convertedAmount
-        +DateTime updated
-    }
-    class ConversionHistoryEntry {
-        +Currency from
-        +Currency to
-        +ConversionResult result
-        +format()
-    }
+    class ConversionResult
+    class ConversionHistoryEntry
     class ConversionFormat["conversion_format.dart"] {
         <<module>>
-        -int _amountDecimalPlaces
-        +int exchangeRateDecimalPlaces
-        +formatAmount(double amount)
+        formatAmount()
     }
-    class CurrencyRepository {
-        +ApiClient apiClient
-        +getRates(String baseCurrency)
-    }
-    class ApiClient {
-        -Duration _requestTimeout
-        +get(String url)
-    }
-    class CurrencyRate {
-        +rates
-        +DateTime updated
-        +fromJson(json)
-    }
+    class CurrencyRepository
+    class ApiClient
+    class CurrencyRate
 
     EntryPoint ..> MyApp : запускает
     StatelessWidget <|-- MyApp
@@ -208,9 +149,6 @@ classDiagram
     MyApp ..> ConverterPage : открывает
     ConverterPage ..> ConverterPageState : создаёт
     ConverterPageState *-- ConverterState : хранит состояние экрана
-    ConverterPageState ..> Currency : показывает и выбирает
-    ConverterPageState ..> ConversionResult : отображает
-    ConverterPageState ..> ConversionHistoryEntry : выводит историю
     ConverterPageState ..> ConversionFormat : форматирует сумму
     ConverterState --> Currency : хранит выбор и избранное
     ConverterState --> ConversionHistoryEntry : хранит историю
