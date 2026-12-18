@@ -101,25 +101,14 @@ classDiagram
 
 ### Стало
 
-Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `32aa761` ветки `final/refactored`. Общие элементы Flutter показаны в том же объёме, что и на исходной диаграмме.
+Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `32aa761` ветки `final/refactored`. Связи между компонентами приложения показаны слева направо.
 
 ```mermaid
 classDiagram
+    direction LR
     class EntryPoint {
         <<function>>
         main()
-    }
-    class StatelessWidget {
-        <<Flutter>>
-    }
-    class StatefulWidget {
-        <<Flutter>>
-    }
-    class State {
-        <<Flutter>>
-    }
-    class ChangeNotifier {
-        <<Flutter>>
     }
     class MyApp
     class ConverterPage
@@ -141,26 +130,22 @@ classDiagram
     class ApiClient
     class CurrencyRate
 
-    EntryPoint ..> MyApp : запускает
-    StatelessWidget <|-- MyApp
-    StatefulWidget <|-- ConverterPage
-    State <|-- ConverterPageState
-    ChangeNotifier <|-- ConverterState
-    MyApp ..> ConverterPage : открывает
-    ConverterPage ..> ConverterPageState : создаёт
-    ConverterPageState *-- ConverterState : хранит состояние экрана
-    ConverterPageState ..> ConversionFormat : форматирует сумму
-    ConverterState --> Currency : хранит выбор и избранное
-    ConverterState --> ConversionHistoryEntry : хранит историю
-    ConverterState --> ConversionResult : хранит текущий результат
-    CurrencyCode ..> Currency : предоставляет код
-    ConversionHistoryEntry --> Currency : хранит валютную пару
-    ConversionHistoryEntry --> ConversionResult : хранит данные расчёта
-    ConversionHistoryEntry ..> ConversionFormat : форматирует суммы
-    ConverterState *-- CurrencyRepository : запрашивает курсы
-    CurrencyRepository *-- ApiClient : выполняет HTTP-запрос
-    CurrencyRepository ..> CurrencyRate : создаёт из JSON
-    ConverterState ..> CurrencyRate : читает курсы и дату
+    EntryPoint ..> MyApp
+    MyApp ..> ConverterPage
+    ConverterPage ..> ConverterPageState
+    ConverterPageState *-- ConverterState
+    ConverterPageState ..> ConversionFormat
+    ConverterState --> Currency
+    ConverterState --> ConversionHistoryEntry
+    ConverterState --> ConversionResult
+    CurrencyCode ..> Currency
+    ConversionHistoryEntry --> Currency
+    ConversionHistoryEntry --> ConversionResult
+    ConversionHistoryEntry ..> ConversionFormat
+    ConverterState *-- CurrencyRepository
+    CurrencyRepository *-- ApiClient
+    CurrencyRepository ..> CurrencyRate
+    ConverterState ..> CurrencyRate
 ```
 
 Экран передаёт типизированные валюты и читает текущий результат и историю. `ConverterState` проверяет сумму отдельным методом, обращается к репозиторию за курсом и публикует результат целиком. Карточка и история используют одну функцию форматирования суммы.
