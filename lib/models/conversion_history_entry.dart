@@ -1,4 +1,4 @@
-import '../conversion_precision.dart';
+import '../conversion_format.dart';
 import 'conversion_result.dart';
 import 'currency.dart';
 
@@ -14,6 +14,6 @@ class ConversionHistoryEntry {
   final ConversionResult result;
 
   String format() =>
-      '${result.amount.toStringAsFixed(amountDecimalPlaces)} ${from.code} → '
-      '${result.convertedAmount.toStringAsFixed(amountDecimalPlaces)} ${to.code}';
+      '${formatAmount(result.amount)} ${from.code} → '
+      '${formatAmount(result.convertedAmount)} ${to.code}';
 }
