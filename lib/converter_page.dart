@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'models/conversion_result.dart';
 import 'state/converter_state.dart';
 
 class ConverterPage extends StatefulWidget {
@@ -60,24 +61,24 @@ class _ConverterPageState extends State<ConverterPage> {
   }
 
   // Карточка с результатом
-  Widget buildResultCard() {
+  Widget buildResultCard(ConversionResult result) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${state.amount!.toStringAsFixed(2)} ${state.from} ='),
+            Text('${result.amount.toStringAsFixed(2)} ${state.from} ='),
             const SizedBox(height: 6),
             Text(
-              '${state.result!.toStringAsFixed(2)} ${state.to}',
+              '${result.convertedAmount.toStringAsFixed(2)} ${state.to}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Курс: 1 ${state.from} = ${state.rate!.toStringAsFixed(4)} ${state.to}',
+              'Курс: 1 ${state.from} = ${result.rate.toStringAsFixed(4)} ${state.to}',
             ),
-            Text('Обновлено: ${formatDate(state.updated!)}'),
+            Text('Обновлено: ${formatDate(result.updated)}'),
           ],
         ),
       ),
@@ -123,6 +124,7 @@ class _ConverterPageState extends State<ConverterPage> {
           child: ListenableBuilder(
             listenable: state,
             builder: (context, child) {
+              final result = state.result;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -185,7 +187,7 @@ class _ConverterPageState extends State<ConverterPage> {
                       style: const TextStyle(color: Colors.red, fontSize: 16),
                     ),
 
-                  if (state.result != null) buildResultCard(),
+                  if (result != null) buildResultCard(result),
 
                   // История конвертаций
                   if (state.history.isNotEmpty) ...[
