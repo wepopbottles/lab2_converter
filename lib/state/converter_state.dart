@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/conversion_history_entry.dart';
@@ -12,24 +14,29 @@ class ConverterState extends ChangeNotifier {
 
   final currencies = Currency.values;
 
-  Set<Currency> favorites = {};
+  final Set<Currency> _favorites = {};
+
+  Set<Currency> get favorites => UnmodifiableSetView(_favorites);
 
   void toggleFavorite(Currency currency) {
-    if (favorites.contains(currency)) {
-      favorites.remove(currency);
+    if (_favorites.contains(currency)) {
+      _favorites.remove(currency);
     } else {
-      favorites.add(currency);
+      _favorites.add(currency);
     }
 
     notifyListeners();
   }
 
   bool isFavorite(Currency currency) {
-    return favorites.contains(currency);
+    return _favorites.contains(currency);
   }
 
-  Currency from = Currency.eur;
-  Currency to = Currency.rub;
+  Currency _from = Currency.eur;
+  Currency _to = Currency.rub;
+
+  Currency get from => _from;
+  Currency get to => _to;
 
   bool isLoading = false;
   String? errorMessage; // null - ошибки нет
@@ -37,27 +44,29 @@ class ConverterState extends ChangeNotifier {
   ConversionResult? result;
 
   // дополнительное задание: история конвертаций
-  List<ConversionHistoryEntry> history = [];
+  final List<ConversionHistoryEntry> _history = [];
+
+  List<ConversionHistoryEntry> get history => UnmodifiableListView(_history);
 
   void setFrom(Currency value) {
-    from = value;
+    _from = value;
     notifyListeners();
   }
 
   void setTo(Currency value) {
-    to = value;
+    _to = value;
     notifyListeners();
   }
 
   void swap() {
-    final temp = from;
-    from = to;
-    to = temp;
+    final temp = _from;
+    _from = _to;
+    _to = temp;
     notifyListeners();
   }
 
   void clearHistory() {
-    history = [];
+    _history.clear();
     notifyListeners();
   }
 
@@ -93,7 +102,7 @@ class ConverterState extends ChangeNotifier {
       );
       result = conversion;
 
-      history.insert(
+      _history.insert(
         0,
         ConversionHistoryEntry(from: from, to: to, result: conversion),
       );
