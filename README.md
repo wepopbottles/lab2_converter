@@ -101,7 +101,7 @@ classDiagram
 
 ### Стало
 
-Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `32aa761` ветки `final/refactored`. Связи между компонентами приложения показаны слева направо.
+Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `889e70e` ветки `final/refactored`. Связи между компонентами приложения показаны слева направо.
 
 ```mermaid
 classDiagram
@@ -137,6 +137,8 @@ classDiagram
     ConverterPageState ..> ConversionFormat
     ConverterState --> Currency
     ConverterState --> ConversionHistoryEntry
+    ConverterPageState ..> ConversionResult
+    ConversionResult --> Currency : пара расчёта
     ConverterState --> ConversionResult
     CurrencyCode ..> Currency
     ConversionHistoryEntry --> Currency
@@ -148,9 +150,9 @@ classDiagram
     ConverterState ..> CurrencyRate
 ```
 
-Экран передаёт типизированные валюты и читает текущий результат и историю. `ConverterState` проверяет сумму отдельным методом, обращается к репозиторию за курсом и публикует результат целиком. Карточка и история используют одну функцию форматирования суммы.
+Экран передаёт типизированные валюты и читает текущий результат и историю. `ConverterState` проверяет сумму отдельным методом, обращается к репозиторию за курсом и публикует результат с валютной парой, зафиксированной при запуске запроса. Карточка и история используют одну функцию форматирования суммы.
 
-[Исходники итоговой системы](https://github.com/wepopbottles/lab2_converter/tree/32aa76117dfe3fd48018161034f3cc5020d8c8e6/lib)
+[Исходники итоговой системы](https://github.com/wepopbottles/lab2_converter/tree/889e70ece118b33beb9b8f8a510c17fd4978c171/lib)
 
 ## Инструкция по запуску
 
