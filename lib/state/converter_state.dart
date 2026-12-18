@@ -81,20 +81,24 @@ class ConverterState extends ChangeNotifier {
       return;
     }
 
+    final pair = (from: from, to: to);
+
     // Показываем индикатор загрузки
     isLoading = true;
     notifyListeners();
 
     // Загружаем курс и считаем результат
     try {
-      final data = await repository.getRates(from.code);
-      final currentRate = data.rates[to.code];
+      final data = await repository.getRates(pair.from.code);
+      final currentRate = data.rates[pair.to.code];
 
       if (currentRate == null) {
-        throw Exception('Нет курса для валюты ${to.code}');
+        throw Exception('Нет курса для валюты ${pair.to.code}');
       }
 
       final conversion = ConversionResult(
+        from: pair.from,
+        to: pair.to,
         amount: value,
         rate: currentRate,
         convertedAmount: value * currentRate,
@@ -104,7 +108,11 @@ class ConverterState extends ChangeNotifier {
 
       _history.insert(
         0,
-        ConversionHistoryEntry(from: from, to: to, result: conversion),
+        ConversionHistoryEntry(
+          from: conversion.from,
+          to: conversion.to,
+          result: conversion,
+        ),
       );
     } catch (e) {
       // у Exception в тексте есть приставка "Exception: ", убираем её

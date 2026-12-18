@@ -70,15 +70,15 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${formatAmount(result.amount)} ${state.from.code} ='),
+            Text('${formatAmount(result.amount)} ${result.from.code} ='),
             const SizedBox(height: 6),
             Text(
-              '${formatAmount(result.convertedAmount)} ${state.to.code}',
+              '${formatAmount(result.convertedAmount)} ${result.to.code}',
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Курс: 1 ${state.from.code} = ${result.rate.toStringAsFixed(exchangeRateDecimalPlaces)} ${state.to.code}',
+              'Курс: 1 ${result.from.code} = ${result.rate.toStringAsFixed(exchangeRateDecimalPlaces)} ${result.to.code}',
             ),
             Text('Обновлено: ${formatDate(result.updated)}'),
           ],
