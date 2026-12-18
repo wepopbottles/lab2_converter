@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lab2_converter/models/currency.dart';
 import 'package:lab2_converter/models/currency_rate.dart';
 import 'package:lab2_converter/repository/currency_repository.dart';
 import 'package:lab2_converter/state/converter_state.dart';
@@ -26,6 +27,30 @@ class TestConverterState extends ConverterState {
 }
 
 void main() {
+  test('preserves currency order, favorites and swapping', () {
+    final state = ConverterState();
+    addTearDown(state.dispose);
+
+    expect(state.currencies.map((currency) => currency.code), [
+      'USD',
+      'EUR',
+      'RUB',
+      'GBP',
+      'CNY',
+      'JPY',
+      'KZT',
+      'BYN',
+      'TRY',
+    ]);
+    state.toggleFavorite(Currency.eur);
+    expect(state.favorites, {Currency.eur});
+    expect(state.isFavorite(Currency.eur), isTrue);
+    state.swap();
+    expect((state.from, state.to), (Currency.rub, Currency.eur));
+    state.toggleFavorite(Currency.eur);
+    expect(state.favorites, isEmpty);
+  });
+
   test('a new conversion clears the visible result while loading', () async {
     final repository = PendingRatesRepository();
     final state = TestConverterState(repository);
@@ -42,13 +67,15 @@ void main() {
     expect(state.result?.convertedAmount, 225);
     expect(state.result?.updated, firstUpdate);
 
-    state.setFrom('USD');
-    state.setTo('GBP');
+    state.setFrom(Currency.usd);
+    state.setTo(Currency.gbp);
     repository.response = Completer<CurrencyRate>();
     final second = state.convert('4');
     expect(state.result, isNull);
     expect(state.isLoading, isTrue);
-    expect(state.history, ['2.50 EUR → 225.00 RUB']);
+    expect(state.history.map((entry) => entry.format()), [
+      '2.50 EUR → 225.00 RUB',
+    ]);
 
     final secondUpdate = DateTime.utc(2026, 11, 2);
     repository.response.complete(
@@ -60,7 +87,10 @@ void main() {
     expect(state.result?.rate, 0.75);
     expect(state.result?.convertedAmount, 3);
     expect(state.result?.updated, secondUpdate);
-    expect(state.history, ['4.00 USD → 3.00 GBP', '2.50 EUR → 225.00 RUB']);
+    expect(state.history.map((entry) => entry.format()), [
+      '4.00 USD → 3.00 GBP',
+      '2.50 EUR → 225.00 RUB',
+    ]);
   });
 
   for (final (input, message) in [
@@ -87,7 +117,9 @@ void main() {
         expect(state.errorMessage, message);
         expect(state.isLoading, isFalse);
         expect(repository.requestedCurrencies, ['EUR']);
-        expect(state.history, ['1.00 EUR → 90.00 RUB']);
+        expect(state.history.map((entry) => entry.format()), [
+          '1.00 EUR → 90.00 RUB',
+        ]);
       },
     );
   }
