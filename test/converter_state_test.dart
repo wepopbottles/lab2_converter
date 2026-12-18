@@ -27,6 +27,36 @@ class TestConverterState extends ConverterState {
 }
 
 void main() {
+  test(
+    'uses the requested currency pair when selection changes in flight',
+    () async {
+      final repository = PendingRatesRepository();
+      final state = TestConverterState(repository);
+      addTearDown(state.dispose);
+
+      final pending = state.convert('2');
+      expect(repository.requestedCurrencies, ['EUR']);
+      state.setFrom(Currency.usd);
+      state.setTo(Currency.gbp);
+      repository.response.complete(
+        CurrencyRate(
+          rates: {'RUB': 90, 'GBP': 0.8},
+          updated: DateTime.utc(2026, 11, 1),
+        ),
+      );
+      await pending;
+
+      expect(state.result?.rate, 90);
+      expect(state.result?.convertedAmount, 180);
+      expect(
+        (state.result?.from, state.result?.to),
+        (Currency.eur, Currency.rub),
+      );
+      expect(state.history.single.format(), '2.00 EUR → 180.00 RUB');
+      expect((state.from, state.to), (Currency.usd, Currency.gbp));
+    },
+  );
+
   test('favorites cannot be modified through the getter', () {
     final state = ConverterState();
     addTearDown(state.dispose);
