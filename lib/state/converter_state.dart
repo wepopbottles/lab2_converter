@@ -2,12 +2,13 @@ import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
+import '../conversion_calculation.dart';
 import '../models/conversion_history_entry.dart';
 import '../models/conversion_result.dart';
 import '../models/currency.dart';
 import '../repository/currency_repository.dart';
 
-// Хранит все данные экрана и логику конвертации.
+// Хранит состояние экрана конвертера.
 // ChangeNotifier нужен, чтобы после notifyListeners() экран перерисовался.
 class ConverterState extends ChangeNotifier {
   final repository = CurrencyRepository();
@@ -87,22 +88,12 @@ class ConverterState extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
 
-    // Загружаем курс и считаем результат
     try {
-      final data = await repository.getRates(pair.from.code);
-      final currentRate = data.rates[pair.to.code];
-
-      if (currentRate == null) {
-        throw Exception('Нет курса для валюты ${pair.to.code}');
-      }
-
-      final conversion = ConversionResult(
+      final conversion = await calculateConversion(
+        repository,
+        amount: value,
         from: pair.from,
         to: pair.to,
-        amount: value,
-        rate: currentRate,
-        convertedAmount: value * currentRate,
-        updated: data.updated,
       );
       result = conversion;
 

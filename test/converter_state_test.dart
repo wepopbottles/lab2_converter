@@ -223,4 +223,115 @@ void main() {
       expect(state.history, isEmpty);
     },
   );
+
+  group('conversion request counts', () {
+    late PendingRatesRepository repository;
+    late ConverterState state;
+    final updated = DateTime.utc(2026, 11, 3);
+
+    setUp(() {
+      repository = PendingRatesRepository();
+      state = TestConverterState(repository);
+    });
+    tearDown(() => state.dispose());
+
+    for (final (input, message) in [
+      ('', 'Введите сумму'),
+      ('два', 'Сумма должна быть числом'),
+      ('-0,01', 'Сумма не может быть отрицательной'),
+    ]) {
+      test('invalid input "$input" never requests a rate', () async {
+        await state.convert(input);
+
+        expect(repository.requestedCurrencies, isEmpty);
+        expect(state.errorMessage, message);
+        expect(state.history, isEmpty);
+      });
+    }
+
+    test('zero still requests one rate and produces a dated result', () async {
+      final pending = state.convert('0');
+      repository.response.complete(
+        CurrencyRate(rates: {'RUB': 90}, updated: updated),
+      );
+      await pending;
+
+      expect(repository.requestedCurrencies, ['EUR']);
+      expect(state.result?.convertedAmount, 0);
+      expect(state.result?.rate, 90);
+      expect(state.result?.updated, updated);
+      expect(state.history.single.result, same(state.result));
+    });
+
+    test(
+      'a custom pair requests only its base and uses the selected target',
+      () async {
+        state.setFrom(Currency.usd);
+        state.setTo(Currency.gbp);
+        final pending = state.convert(' 2,5 ');
+        repository.response.complete(
+          CurrencyRate(rates: {'GBP': 0.8, 'RUB': 90}, updated: updated),
+        );
+        await pending;
+
+        expect(repository.requestedCurrencies, ['USD']);
+        expect(state.result?.amount, 2.5);
+        expect(state.result?.convertedAmount, 2);
+        expect(state.history.single.format(), '2.50 USD → 2.00 GBP');
+      },
+    );
+
+    test(
+      'changing only the target during loading makes no extra request',
+      () async {
+        final pending = state.convert('2');
+        state.setTo(Currency.gbp);
+        repository.response.complete(
+          CurrencyRate(rates: {'RUB': 90, 'GBP': 0.8}, updated: updated),
+        );
+        await pending;
+
+        expect(repository.requestedCurrencies, ['EUR']);
+        expect(state.to, Currency.gbp);
+        expect(state.result?.to, Currency.rub);
+        expect(state.result?.convertedAmount, 180);
+      },
+    );
+
+    test('a missing rate makes one request with no history entry', () async {
+      final pending = state.convert('2');
+      repository.response.complete(CurrencyRate(rates: {}, updated: updated));
+      await pending;
+
+      expect(repository.requestedCurrencies, ['EUR']);
+      expect(state.errorMessage, 'Нет курса для валюты RUB');
+      expect(state.result, isNull);
+      expect(state.history, isEmpty);
+      expect(state.isLoading, isFalse);
+    });
+
+    test(
+      'a network failure sends no retry until explicitly requested',
+      () async {
+        final first = state.convert('2');
+        repository.response.completeError(Exception('Нет связи'));
+        await first;
+        expect(repository.requestedCurrencies, ['EUR']);
+        expect(state.errorMessage, 'Нет связи');
+        expect(state.history, isEmpty);
+        expect(state.isLoading, isFalse);
+
+        repository.response = Completer<CurrencyRate>();
+        final retry = state.convert('2');
+        repository.response.complete(
+          CurrencyRate(rates: {'RUB': 90}, updated: updated),
+        );
+        await retry;
+
+        expect(repository.requestedCurrencies, ['EUR', 'EUR']);
+        expect(state.errorMessage, isNull);
+        expect(state.history.single.result.convertedAmount, 180);
+      },
+    );
+  });
 }
