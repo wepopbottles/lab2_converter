@@ -101,7 +101,7 @@ classDiagram
 
 ### Стало
 
-Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `889e70e` ветки `final/refactored`. Связи между компонентами приложения показаны слева направо.
+Диаграмма охватывает все классы, перечисление, расширение и функции верхнего уровня в `lib/` на коммите `b5e509c` ветки `final/refactored`. Связи между компонентами приложения показаны слева направо.
 
 ```mermaid
 classDiagram
@@ -126,6 +126,10 @@ classDiagram
         <<module>>
         formatAmount()
     }
+    class ConversionCalculation["conversion_calculation.dart"] {
+        <<module>>
+        calculateConversion()
+    }
     class CurrencyRepository
     class ApiClient
     class CurrencyRate
@@ -147,12 +151,14 @@ classDiagram
     ConverterState *-- CurrencyRepository
     CurrencyRepository *-- ApiClient
     CurrencyRepository ..> CurrencyRate
-    ConverterState ..> CurrencyRate
+    ConverterState ..> ConversionCalculation : делегирует расчёт
+    ConversionCalculation ..> CurrencyRepository : запрашивает курс
+    ConversionCalculation ..> ConversionResult : создаёт
 ```
 
-Экран передаёт типизированные валюты и читает текущий результат и историю. `ConverterState` проверяет сумму отдельным методом, обращается к репозиторию за курсом и публикует результат с валютной парой, зафиксированной при запуске запроса. Карточка и история используют одну функцию форматирования суммы.
+Экран передаёт типизированные валюты и читает текущий результат и историю. `ConverterState` проверяет сумму и передаёт её вместе с зафиксированной валютной парой в `calculateConversion()` из `conversion_calculation.dart`. Функция запрашивает курс через `CurrencyRepository` и возвращает готовый `ConversionResult`. Состояние экрана публикует результат и добавляет запись в историю. Карточка и история используют одну функцию форматирования суммы.
 
-[Исходники итоговой системы](https://github.com/wepopbottles/lab2_converter/tree/889e70ece118b33beb9b8f8a510c17fd4978c171/lib)
+[Исходники итоговой системы](https://github.com/wepopbottles/lab2_converter/tree/b5e509c7d4768c7d10c7c5ffb9146bba96f49d99/lib)
 
 ## Инструкция по запуску
 
